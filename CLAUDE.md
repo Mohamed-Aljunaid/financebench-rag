@@ -29,4 +29,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 ## Progress
 
 - [x] Phase 1 – Setup
-- [ ] Phase 2 – Data and ingestion (2.1 done; next: step 2.2, pick the subset)
+- [ ] Phase 2 – Data and ingestion (2.1–2.2 done; next: step 2.3, extract text)

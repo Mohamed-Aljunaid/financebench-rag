@@ -28,4 +28,5 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 
 ## Progress
 
-- [ ] Phase 1 – Setup (`uv init` and local Git done; next: create the GitHub repo, push, tag `phase-1-done`)
+- [x] Phase 1 – Setup
+- [ ] Phase 2 – Data and ingestion (next: step 2.1, download data)

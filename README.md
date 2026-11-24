@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phase 1 – Setup: uv project (Python 3.12), folder skeleton and Git are in place; publishing to GitHub is pending.
+Phase 1 – Setup: uv project (Python 3.12), folder skeleton, Git and the GitHub repository are in place.
 
 ## Results
 

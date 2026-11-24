@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         "PepsiCo,Amcor,Johnson & Johnson,3M,AMD,Best Buy,Boeing,"
         "American Express,MGM Resorts,Pfizer"
     )
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
 
 
 settings = Settings()

@@ -29,4 +29,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 ## Progress
 
 - [x] Phase 1 – Setup
-- [ ] Phase 2 – Data and ingestion (2.1–2.3 done; next: step 2.4, chunk)
+- [ ] Phase 2 – Data and ingestion (2.1–2.4 done; next: step 2.5, embed and index)

@@ -1,0 +1,31 @@
+# FinanceBench RAG Assistant – instructions for Claude Code
+
+The full plan is in `PLAN.md`. Read it before doing anything.
+
+## How to work
+
+- Do one step at a time, in the order of PLAN.md. Do only the step or phase the user asks for.
+- After every step: run the tests, commit with a clear message (for example `phase-2.3: short description`), and push to GitHub.
+- At the end of each phase, tag the commit (for example `phase-2-done`) and push the tag.
+- If a step fails or is unclear, stop and ask. Do not guess.
+- After each phase, update the Progress section below and the README.
+
+## Machine constraints (must follow)
+
+- Windows, 8 GB RAM, no GPU. Keep memory use low and run everything on CPU.
+- The C: drive is full. Everything stays in this folder on E:, and all caches go to `E:\cache` (see `E:\projects\setup_e_drive.ps1`). Check each library's default cache path.
+- Some online services may be blocked. Prefer open-source, local tools with a local fallback.
+- Default LLM is Gemini on the free tier: throttle, retry with backoff, and cache responses.
+
+## Code rules
+
+- Use uv for everything: `uv add <package>`, `uv run <command>`. No pip, no global installs.
+- Backend: FastAPI. Frontend: React with Vite + TypeScript in `frontend/`.
+- Keep the LLM provider swappable. No provider-specific code outside `llm/`.
+- Never commit API keys, `.env`, datasets, models, indexes or databases.
+- Simple, readable code with short docstrings and tests in `tests/`.
+- Raw PDFs, extracted text and the Chroma index live in `data/` (ignored by Git).
+
+## Progress
+
+- [ ] Phase 1 – Setup (`uv init` and local Git done; next: create the GitHub repo, push, tag `phase-1-done`)

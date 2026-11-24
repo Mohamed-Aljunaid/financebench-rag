@@ -1,0 +1,6 @@
+[project]
+name = "financebench-rag"
+version = "0.1.0"
+description = "Question answering over 10-K filings with verified citations, evaluated on FinanceBench"
+requires-python = ">=3.12"
+dependencies = []

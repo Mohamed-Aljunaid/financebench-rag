@@ -5,6 +5,7 @@ description = "Question answering over 10-K filings with verified citations, eva
 requires-python = ">=3.12"
 dependencies = [
     "pydantic-settings>=2.16.3",
+    "pymupdf<2",
 ]
 
 [dependency-groups]

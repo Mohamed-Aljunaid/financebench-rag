@@ -22,3 +22,7 @@ uv run python -c "print('ok')"
 ```
 
 More instructions will be added as the project is built.
+
+## Data credit
+
+Evaluated on [FinanceBench](https://huggingface.co/datasets/PatronusAI/financebench) by Patronus AI (Islam et al., 2023, [arXiv:2311.11944](https://arxiv.org/abs/2311.11944)), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). This project uses a subset of the questions.

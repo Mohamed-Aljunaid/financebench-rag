@@ -55,6 +55,12 @@ def test_prompt_labels_chunks_and_leaves_out_the_overlap():
     assert "page before" not in prompt
 
 
+def test_notes_come_before_the_question_and_change_nothing_when_empty():
+    assert build_prompt("q", CHUNKS, "Note 1") == build_prompt("q", CHUNKS).replace(
+        "Question: q", "Note 1\n\nQuestion: q"
+    )
+
+
 def test_answer_question():
     answer = answer_question(
         "q", lambda q: CHUNKS, lambda prompt: "Yes [3M_2018_10K:p61:1] [FAKE:p1:1]."

@@ -72,7 +72,8 @@ def build_graph(
         return {"calculations": calculate.calculate(reply, chunks)}
 
     def answer(state: State) -> State:
-        return {"answer": answer_from_chunks(state["question"], state["chunks"], generate)}
+        notes = calculate.format_notes(state["calculations"])
+        return {"answer": answer_from_chunks(state["question"], state["chunks"], generate, notes)}
 
     def after_check(state: State) -> str:
         return "search_again" if state["missing"] else "compute"

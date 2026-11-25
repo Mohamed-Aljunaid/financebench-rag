@@ -2,7 +2,15 @@ import json
 
 import pytest
 
-from agent.calculate import Figure, build_prompt, calculate, evaluate, is_needed, is_printed
+from agent.calculate import (
+    Figure,
+    build_prompt,
+    calculate,
+    evaluate,
+    format_notes,
+    is_needed,
+    is_printed,
+)
 
 
 def make_chunk(page, text):
@@ -127,6 +135,13 @@ def test_a_step_cannot_replace_a_figure():
 )
 def test_unusable_replies_give_no_results(text):
     assert calculate(text, CHUNKS) == []
+
+
+def test_notes_give_the_result_and_its_sources():
+    notes = format_notes(calculate(reply([SALES, INCOME], ("margin", "income / sales")), CHUNKS))
+    assert "- margin = income / sales = 0.1633, from " in notes
+    assert "income = 5,349.5 [A:p2:1], sales = 32,765 [A:p1:1]" in notes
+    assert format_notes([]) == ""
 
 
 def test_is_needed():

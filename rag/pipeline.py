@@ -28,7 +28,7 @@ Excerpts:
 
 {excerpts}
 
-Question: {question}
+{notes}Question: {question}
 Answer:"""
 
 
@@ -47,12 +47,13 @@ def format_excerpts(chunks: list[dict]) -> str:
     return "\n\n".join(f"[{c['chunk_id']}] ({readable(c)})\n{c['text']}" for c in chunks)
 
 
-def build_prompt(question: str, chunks: list[dict]) -> str:
-    """Ask the question about the chunks."""
+def build_prompt(question: str, chunks: list[dict], notes: str = "") -> str:
+    """Ask the question about the chunks, with optional notes for the model."""
     return PROMPT.format(
         example=chunks[0]["chunk_id"],
         not_found=NOT_FOUND,
         excerpts=format_excerpts(chunks),
+        notes=f"{notes}\n\n" if notes else "",
         question=question,
     )
 
@@ -67,12 +68,13 @@ def answer_question(
 
 
 def answer_from_chunks(
-    question: str, chunks: list[dict], generate: Callable[[str], str]
+    question: str, chunks: list[dict], generate: Callable[[str], str], notes: str = ""
 ) -> Answer:
     """Answer one question from chunks that are already retrieved."""
     if not chunks:
         return Answer(NOT_FOUND, [], [], [])
-    text, citations, dropped = verify_citations(generate(build_prompt(question, chunks)), chunks)
+    reply = generate(build_prompt(question, chunks, notes))
+    text, citations, dropped = verify_citations(reply, chunks)
     return Answer(text, citations, dropped, chunks)
 
 

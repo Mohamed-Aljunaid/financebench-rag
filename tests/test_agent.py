@@ -145,11 +145,15 @@ def test_graph_calculates_only_when_it_may_be_needed(question, count):
     }
     other = make_generate(ENOUGH)
 
+    prompts = []
+
     def generate(prompt):
+        prompts.append(prompt)
         return json.dumps(plan) if prompt.startswith("You prepare") else other(prompt)
 
     state = build_graph(make_search([]), generate, YEARS).invoke({"question": question})
     assert [c.value for c in state["calculations"]] == [2] * count
+    assert ("- double = page * 2 = 2, from" in prompts[-1]) == bool(count)
     assert state["answer"].text == "done"
 
 

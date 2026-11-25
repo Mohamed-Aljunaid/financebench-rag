@@ -173,3 +173,18 @@ def calculate(reply: str, chunks: list[dict]) -> list[Calculation]:
         values[name], sources[name] = value, used
         results.append(Calculation(name, expression, value, used))
     return results
+
+
+def format_notes(calculations: list[Calculation]) -> str:
+    """Describe the results and their sources for the prompt that writes the answer."""
+    if not calculations:
+        return ""
+    lines = [
+        "Calculated by code from the excerpts. Where a result answers the question, use it as it "
+        "is instead of calculating again, and cite the IDs of its figures:"
+    ]
+    for c in calculations:
+        sources = ", ".join(f"{f.name} = {f.value:,} [{f.chunk_id}]" for f in c.figures)
+        value = f"{c.value:,.4f}".rstrip("0").rstrip(".")
+        lines.append(f"- {c.name} = {c.expression} = {value}, from {sources}")
+    return "\n".join(lines)

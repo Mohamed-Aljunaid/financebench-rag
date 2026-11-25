@@ -1,23 +1,27 @@
-"""Score the baseline pipeline on the subset's questions.
+"""Score the baseline or the agent on the subset's questions.
 
 Per-question results go to data/eval/ (they contain FinanceBench text, so they stay out of Git)
 and the summary table to eval/reports/. LLM answers are cached, so a stopped run can be repeated.
-Run with: uv run python -m eval.run
+Run with: uv run python -m eval.run [baseline | baseline8 | agent]
 """
 
 import json
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from datetime import date
 
+from agent.graph import build_graph
 from config import ROOT, settings
 from eval.retrieval import evidence_pages, recall
 from ingest.subset import load_subset
 from llm.base import LLMError
-from llm.client import load_llm
+from llm.client import LLM, load_llm
 from rag.pipeline import NOT_FOUND, Answer, answer_question
-from retrieval.search import load_retriever
+from retrieval.search import Retriever, load_retriever
+
+MODES = ("baseline", "baseline8", "agent")
 
 JUDGE_PROMPT = """You grade an answer about company filings against a reference answer.
 
@@ -36,6 +40,17 @@ Reference justification: {justification}
 
 Answer to grade: {answer}
 """
+
+
+def make_answerer(mode: str, retriever: Retriever, llm: LLM) -> Callable[[str], Answer]:
+    """Return the function that answers a question. baseline8 reads 8 pages, like the agent."""
+    if mode == "agent":
+        graph = build_graph(retriever.search, llm.generate, retriever.fiscal_years)
+        return lambda question: graph.invoke({"question": question})["answer"]
+    pages = 8 if mode == "baseline8" else 5
+    return lambda question: answer_question(
+        question, lambda q: retriever.search(q, pages), llm.generate
+    )
 
 
 def is_not_found(answer: Answer) -> bool:
@@ -72,6 +87,7 @@ def make_row(question: dict, answer: Answer, verdict: str, reason: str) -> dict:
         "verdict": verdict,
         "reason": reason,
         "recall": recall([(c["doc_name"], c["page"]) for c in answer.chunks], evidence),
+        "pages": len({(c["doc_name"], c["page"]) for c in answer.chunks}),
         "cited_pages": len(cited),
         "cited_evidence_pages": len(cited & evidence),
         "dropped": answer.dropped,
@@ -96,8 +112,9 @@ def summarize(rows: list[dict]) -> dict[str, str]:
         "Incorrect": percent(verdicts["incorrect"], total),
         "Not found": percent(verdicts["not found"], total),
         "Unclear verdict": percent(verdicts["unclear"], total),
-        "Recall@5": f"{sum(r['recall'] for r in rows) / total:.1%}",
-        "An evidence page in top 5": percent(sum(r["recall"] > 0 for r in rows), total),
+        "Pages read per question": f"{sum(r['pages'] for r in rows) / total:.1f}",
+        "Recall of evidence pages": f"{sum(r['recall'] for r in rows) / total:.1%}",
+        "An evidence page read": percent(sum(r["recall"] > 0 for r in rows), total),
         "Answers citing an evidence page": percent(
             sum(r["cited_evidence_pages"] > 0 for r in answered), len(answered)
         ),
@@ -111,14 +128,14 @@ def summarize(rows: list[dict]) -> dict[str, str]:
     }
 
 
-def report(rows: list[dict], model: str) -> str:
+def report(rows: list[dict], mode: str, model: str) -> str:
     """Write the summary as Markdown, overall and per question type."""
     groups = defaultdict(list)
     for row in rows:
         groups[row["type"]].append(row)
     columns = {"All": summarize(rows)} | {t: summarize(groups[t]) for t in sorted(groups)}
     lines = [
-        "# Baseline evaluation",
+        f"# Evaluation: {mode}",
         "",
         f"{date.today()}, answers and judge: `{model}`.",
         "",
@@ -134,13 +151,16 @@ def report(rows: list[dict], model: str) -> str:
 
 def main() -> None:
     """Run and score every question, then write the results."""
+    mode = sys.argv[1] if len(sys.argv) > 1 else "baseline"
+    if mode not in MODES:
+        sys.exit(f"unknown mode {mode!r}, use one of {MODES}")
     llm = load_llm()
-    retriever = load_retriever()
+    answer_it = make_answerer(mode, load_retriever(), llm)
     questions = load_subset()
     rows = []
     for number, question in enumerate(questions, 1):
         try:
-            answer = answer_question(question["question"], retriever.search, llm.generate)
+            answer = answer_it(question["question"])
             if is_not_found(answer):
                 verdict, reason = "not found", ""
             else:
@@ -150,12 +170,12 @@ def main() -> None:
             sys.exit(f"Stopped at question {number}: {error}\nRun again later to continue.")
         rows.append(make_row(question, answer, verdict, reason))
         print(f"[{number}/{len(questions)}] {question['financebench_id']}: {verdict}", flush=True)
-    details = settings.data_dir / "eval" / "baseline.jsonl"
+    details = settings.data_dir / "eval" / f"{mode}.jsonl"
     details.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(row, ensure_ascii=False) + "\n" for row in rows]
     details.write_text("".join(lines), encoding="utf-8")
-    table = report(rows, llm.provider.name)
-    (ROOT / "eval" / "reports" / "baseline.md").write_text(table, encoding="utf-8")
+    table = report(rows, mode, llm.provider.name)
+    (ROOT / "eval" / "reports" / f"{mode}.md").write_text(table, encoding="utf-8")
     print(table)
 
 

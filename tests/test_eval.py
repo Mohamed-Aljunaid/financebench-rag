@@ -1,6 +1,14 @@
 import pytest
 
-from eval.run import is_not_found, judge_prompt, make_row, parse_verdict, report, summarize
+from eval.run import (
+    is_not_found,
+    judge_prompt,
+    make_answerer,
+    make_row,
+    parse_verdict,
+    report,
+    summarize,
+)
 from rag.pipeline import NOT_FOUND, Answer
 
 QUESTION = {
@@ -69,14 +77,41 @@ def test_summary_and_report():
     summary = summarize(rows)
     assert summary["Correct"] == "1/3 (33%)"
     assert summary["Not found"] == "1/3 (33%)"
-    assert summary["Recall@5"] == "33.3%"
-    assert summary["An evidence page in top 5"] == "2/3 (67%)"
+    assert summary["Recall of evidence pages"] == "33.3%"
+    assert summary["An evidence page read"] == "2/3 (67%)"
     assert summary["Answers citing an evidence page"] == "1/2 (50%)"
     assert summary["Cited pages that are evidence pages"] == "1/2 (50%)"
     assert summary["Answers with no citation"] == "1/2 (50%)"
-    assert "| Correct | 1/3 (33%) | 1/3 (33%) |" in report(rows, "gemini:x")
+    assert "| Correct | 1/3 (33%) | 1/3 (33%) |" in report(rows, "agent", "gemini:x")
+    assert summary["Pages read per question"] == "1.0"
 
 
 def test_summary_of_only_declined_answers():
     rows = [make_row(QUESTION, make_answer(NOT_FOUND), "not found", "")]
     assert summarize(rows)["Answers citing an evidence page"] == "0/0"
+
+
+class FakeRetriever:
+    fiscal_years = {"3M": {2018}}
+
+    def __init__(self):
+        self.pages_asked = []
+
+    def search(self, question, k=5, wanted=None):
+        self.pages_asked.append(k)
+        return [
+            make_chunk(60) | {"company": "3M", "fiscal_year": 2018, "doc_type": "10k"},
+        ]
+
+
+class FakeLLM:
+    def generate(self, prompt):
+        return "Yes [A:p60:1]."
+
+
+@pytest.mark.parametrize("mode, pages", [("baseline", 5), ("baseline8", 8), ("agent", 8)])
+def test_every_mode_answers_with_its_number_of_pages(mode, pages):
+    retriever = FakeRetriever()
+    answer = make_answerer(mode, retriever, FakeLLM())("q")
+    assert answer.text == "Yes [3M 2018 10K, p. 60]."
+    assert retriever.pages_asked == [pages]

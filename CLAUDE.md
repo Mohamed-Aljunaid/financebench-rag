@@ -30,4 +30,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 
 - [x] Phase 1 – Setup
 - [x] Phase 2 – Data and ingestion
-- [ ] Phase 3 – Retrieval (next)
+- [ ] Phase 3 – Retrieval (hybrid search and filters built; recall@5 35%, below the "most questions" goal; next: decide how to improve it)

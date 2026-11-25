@@ -27,7 +27,17 @@ Retrieval on the same questions, counting pages, with company and year filters r
 
 The accounting terms were written after reading these 81 questions, so their scores are optimistic. As a check, the frozen list was tried on the other 69 FinanceBench questions, whose companies were not used: keyword search alone, with company and year taken from the dataset, went from 15/69 (22%) to 38/69 (55%) in the top 5.
 
-Full scores will be added after the evaluation phase.
+Baseline answers on the 81 questions (`gemini-3.5-flash-lite`, full table in `eval/reports/baseline.md`):
+
+| Metric | Score |
+|---|---|
+| Correct | 45/81 (56%) |
+| Incorrect | 12/81 (15%) |
+| Not found | 24/81 (30%) |
+| Answers citing an evidence page | 35/57 (61%) |
+| Cited pages that are evidence pages | 35/74 (47%) |
+
+The same model wrote and graded the answers. On review, 3 of the 45 "correct" grades look too lenient. Some correct answers cite other pages that also hold the answer. Ragas scores are still to come.
 
 ## Run locally
 
@@ -40,6 +50,7 @@ uv run python -m ingest.extract    # text, page by page
 uv run python -m ingest.chunk
 uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
 uv run python -m eval.retrieval    # retrieval scores
+uv run python -m eval.run          # answers and grades, about 160 Gemini requests
 uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
 uv run pytest
 ```

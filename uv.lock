@@ -835,6 +835,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "chromadb" },
     { name = "google-genai" },
+    { name = "langgraph" },
     { name = "pydantic-settings" },
     { name = "pymupdf" },
     { name = "ragas" },
@@ -852,6 +853,7 @@ dev = [
 requires-dist = [
     { name = "chromadb", specifier = ">=1.5.9" },
     { name = "google-genai", specifier = ">=3.6.1" },
+    { name = "langgraph", specifier = ">=1.2.24" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "pymupdf", specifier = "<2" },
     { name = "ragas", specifier = ">=0.4.4" },

@@ -59,7 +59,13 @@ def answer_question(
     generate: Callable[[str], str],
 ) -> Answer:
     """Answer one question."""
-    chunks = search(question)
+    return answer_from_chunks(question, search(question), generate)
+
+
+def answer_from_chunks(
+    question: str, chunks: list[dict], generate: Callable[[str], str]
+) -> Answer:
+    """Answer one question from chunks that are already retrieved."""
     if not chunks:
         return Answer(NOT_FOUND, [], [], [])
     text, citations, dropped = verify_citations(generate(build_prompt(question, chunks)), chunks)

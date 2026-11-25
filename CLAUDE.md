@@ -32,4 +32,5 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 2 – Data and ingestion
 - [x] Phase 3 – Retrieval
 - [x] Phase 4 – Generation and citations
-- [ ] Phase 5 – Evaluation (core metrics done, Ragas code done; next: finish `uv run python -m eval.ragas_scores`, 3 of 81 scored, Gemini overloaded; then README scores and tag)
+- [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
+- [ ] Phase 6 – LangGraph agent (6.1 done; next: step 6.2, question analysis)

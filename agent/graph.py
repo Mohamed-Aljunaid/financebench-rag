@@ -1,4 +1,4 @@
-"""The LangGraph agent: analyse, retrieve, check the evidence and search again, answer."""
+"""The LangGraph agent: analyse, retrieve, check and search again, calculate, answer."""
 
 from collections.abc import Callable
 from typing import TypedDict
@@ -6,11 +6,12 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from agent import analysis, evidence, lookups
+from agent import analysis, calculate, evidence, lookups
 from agent.analysis import Analysis
+from agent.calculate import Calculation
 from rag.pipeline import Answer, answer_from_chunks
 
-PAGES = 5  # for a single lookup, like the baseline
+PAGES = 8  # for a single lookup; the baseline uses 5
 PAGES_EACH = 3  # per lookup when there are several
 MAX_RETRIES = 2
 
@@ -23,6 +24,7 @@ class State(TypedDict, total=False):
     chunks: list[dict]  # everything retrieved, without repeats
     missing: list[str]  # searches for evidence that was not found
     retries: int
+    calculations: list[Calculation]
     answer: Answer
 
 
@@ -62,25 +64,34 @@ def build_graph(
         wanted = Analysis(state["missing"], state["analysis"].companies, years)
         return {"chunks": state["chunks"] + find(wanted, state["chunks"]), "retries": retries}
 
+    def compute(state: State) -> State:
+        question, chunks, needed = state["question"], state["chunks"], state["analysis"].needed
+        if not chunks or not calculate.is_needed(question, needed):
+            return {"calculations": []}
+        reply = generate(calculate.build_prompt(question, needed, chunks))
+        return {"calculations": calculate.calculate(reply, chunks)}
+
     def answer(state: State) -> State:
         return {"answer": answer_from_chunks(state["question"], state["chunks"], generate)}
 
     def after_check(state: State) -> str:
-        return "search_again" if state["missing"] else "write_answer"
+        return "search_again" if state["missing"] else "compute"
 
     def after_search(state: State) -> str:
-        return "check" if state["retries"] < MAX_RETRIES else "write_answer"
+        return "check" if state["retries"] < MAX_RETRIES else "compute"
 
     graph = StateGraph(State)
     graph.add_node("analyse", analyse)
     graph.add_node("retrieve", retrieve)
     graph.add_node("check", check)
     graph.add_node("search_again", search_again)
+    graph.add_node("compute", compute)
     graph.add_node("write_answer", answer)
     graph.add_edge(START, "analyse")
     graph.add_edge("analyse", "retrieve")
     graph.add_edge("retrieve", "check")
-    graph.add_conditional_edges("check", after_check, ["search_again", "write_answer"])
-    graph.add_conditional_edges("search_again", after_search, ["check", "write_answer"])
+    graph.add_conditional_edges("check", after_check, ["search_again", "compute"])
+    graph.add_conditional_edges("search_again", after_search, ["check", "compute"])
+    graph.add_edge("compute", "write_answer")
     graph.add_edge("write_answer", END)
     return graph.compile()

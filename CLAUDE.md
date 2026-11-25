@@ -33,4 +33,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 3 – Retrieval
 - [x] Phase 4 – Generation and citations
 - [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
-- [ ] Phase 6 – LangGraph agent (6.1–6.4 done, but 6.4 showed no recall gain on a 12-question sample; next: decide on pages per lookup, then step 6.5, calculation)
+- [ ] Phase 6 – LangGraph agent (6.1–6.5 done; 6.4 showed no recall gain on a 12-question sample; single lookups use 8 pages, so 6.7 must also run the baseline at 8; next: step 6.6, final answer using the calculations)

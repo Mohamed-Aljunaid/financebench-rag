@@ -55,7 +55,7 @@ def test_graph_searches_for_every_sub_question_and_drops_repeated_chunks():
     assert state["chunks"] == CHUNKS
 
 
-def test_graph_searches_five_pages_for_a_single_lookup():
+def test_graph_searches_eight_pages_for_a_single_lookup():
     searched = []
 
     def search(query, k, wanted):
@@ -64,7 +64,7 @@ def test_graph_searches_five_pages_for_a_single_lookup():
 
     reply = json.dumps({"companies": ["3M"], "years": [2018], "sub_questions": ["reworded?"]})
     build_graph(search, lambda prompt: reply, YEARS).invoke({"question": "Capex?"})
-    assert searched == [("Capex?", 5, {"company": {"3M"}, "fiscal_year": {2018}})]
+    assert searched == [("Capex?", 8, {"company": {"3M"}, "fiscal_year": {2018}})]
 
 
 def test_graph_without_results_says_not_found():
@@ -119,8 +119,8 @@ def test_retry_uses_the_new_query_and_adds_unseen_pages():
     generate = make_generate(missing("balance sheet"), ENOUGH)
     state = build_graph(make_search(searched), generate, YEARS).invoke({"question": "q"})
     year = {"company": {"3M"}, "fiscal_year": {2018}}
-    assert searched == [("q", 5, year), ("balance sheet", 10, year)]
-    assert page_numbers(state) == list(range(1, 11))
+    assert searched == [("q", 8, year), ("balance sheet", 16, year)]
+    assert page_numbers(state) == list(range(1, 17))
     assert state["retries"] == 1
 
 
@@ -132,8 +132,24 @@ def test_at_most_two_retries_and_the_last_one_looks_in_every_year():
         ("a", {"company": {"3M"}, "fiscal_year": {2018}}),
         ("b", {"company": {"3M"}}),
     ]
-    assert page_numbers(state) == list(range(1, 16))
+    assert page_numbers(state) == list(range(1, 25))
     assert state["retries"] == 2
+    assert state["answer"].text == "done"
+
+
+@pytest.mark.parametrize("question, count", [("What is the ratio?", 1), ("Who is it?", 0)])
+def test_graph_calculates_only_when_it_may_be_needed(question, count):
+    plan = {
+        "figures": [{"name": "page", "value": 1, "id": "3M_2018_10K:p1:1"}],
+        "steps": [{"name": "double", "expression": "page * 2"}],
+    }
+    other = make_generate(ENOUGH)
+
+    def generate(prompt):
+        return json.dumps(plan) if prompt.startswith("You prepare") else other(prompt)
+
+    state = build_graph(make_search([]), generate, YEARS).invoke({"question": question})
+    assert [c.value for c in state["calculations"]] == [2] * count
     assert state["answer"].text == "done"
 
 

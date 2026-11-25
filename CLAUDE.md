@@ -32,4 +32,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 2 – Data and ingestion
 - [x] Phase 3 – Retrieval
 - [x] Phase 4 – Generation and citations
-- [ ] Phase 5 – Evaluation (next)
+- [ ] Phase 5 – Evaluation (core metrics done; next: Ragas metrics)

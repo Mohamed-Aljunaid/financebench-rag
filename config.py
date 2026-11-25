@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).parent
@@ -21,6 +22,10 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_batch_size: int = 16
     chroma_dir: Path = ROOT / "data" / "chroma"
+    llm_provider: str = "gemini"
+    llm_max_requests_per_minute: int = Field(default=10, gt=0)
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = ""
 
 
 settings = Settings()

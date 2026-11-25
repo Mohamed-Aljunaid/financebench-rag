@@ -31,4 +31,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 1 – Setup
 - [x] Phase 2 – Data and ingestion
 - [x] Phase 3 – Retrieval
-- [ ] Phase 4 – Generation and citations (next)
+- [ ] Phase 4 – Generation and citations (code and tests done; next: try it with a real Gemini key)

@@ -6,11 +6,19 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phase 1 – Setup: uv project (Python 3.12), folder skeleton, Git and the GitHub repository are in place.
+Phases 1 (setup) and 2 (data and ingestion) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
-Scores will be added here after the evaluation phase.
+First vector-only check on the 81 questions (top 5 chunks, before hybrid search):
+
+| Filter | An evidence page in top 5 | Right document in top 5 |
+|---|---|---|
+| None | 21/81 (26%) | 68/81 (84%) |
+| Company | 21/81 (26%) | 71/81 (88%) |
+| Company and year, taken from the dataset (upper bound) | 28/81 (35%) | 79/81 (98%) |
+
+Full scores will be added after the evaluation phase.
 
 ## Run locally
 
@@ -18,7 +26,11 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```
 uv sync
-uv run python -c "print('ok')"
+uv run python -m ingest.download   # questions and PDFs, 166 MB
+uv run python -m ingest.extract    # text, page by page
+uv run python -m ingest.chunk
+uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
+uv run pytest
 ```
 
 More instructions will be added as the project is built.

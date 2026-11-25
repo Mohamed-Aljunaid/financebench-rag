@@ -42,7 +42,7 @@ def test_document_names_are_unique_and_safe():
         download.document_names([{"doc_name": "../evil"}])
 
 
-def test_load_questions(tmp_path):
+def test_load_jsonl(tmp_path):
     path = tmp_path / "q.jsonl"
     path.write_text('{"question": "é"}\n\n', encoding="utf-8")
-    assert download.load_questions(path) == [{"question": "é"}]
+    assert download.load_jsonl(path) == [{"question": "é"}]

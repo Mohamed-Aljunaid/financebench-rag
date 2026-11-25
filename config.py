@@ -19,6 +19,8 @@ class Settings(BaseSettings):
         "American Express,MGM Resorts,Pfizer"
     )
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_batch_size: int = 16
+    chroma_dir: Path = ROOT / "data" / "chroma"
 
 
 settings = Settings()

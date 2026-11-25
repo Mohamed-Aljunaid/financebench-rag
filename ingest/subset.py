@@ -6,7 +6,7 @@ Run with: uv run python -m ingest.subset
 from collections import Counter
 
 from config import settings
-from ingest.download import document_names, load_questions
+from ingest.download import document_names, load_jsonl
 
 
 def select_questions(questions: list[dict], companies: str) -> list[dict]:
@@ -20,7 +20,7 @@ def select_questions(questions: list[dict], companies: str) -> list[dict]:
 
 def load_subset() -> list[dict]:
     """Load the downloaded questions for the configured companies."""
-    questions = load_questions(settings.data_dir / "questions.jsonl")
+    questions = load_jsonl(settings.data_dir / "questions.jsonl")
     return select_questions(questions, settings.companies)
 
 

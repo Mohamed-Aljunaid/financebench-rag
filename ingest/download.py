@@ -46,8 +46,8 @@ def fetch(url: str, dest: Path, magic: bytes, attempts: int = 5) -> bool:
     return True
 
 
-def load_questions(path: Path) -> list[dict]:
-    """Read the questions file (one JSON object per line)."""
+def load_jsonl(path: Path) -> list[dict]:
+    """Read a file with one JSON object per line."""
     with path.open(encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
@@ -65,7 +65,7 @@ def main() -> None:
     """Download everything that is not already in the data folder."""
     questions_path = settings.data_dir / "questions.jsonl"
     fetch(QUESTIONS_URL, questions_path, b"{")
-    questions = load_questions(questions_path)
+    questions = load_jsonl(questions_path)
     names = document_names(questions)
     print(f"{len(questions)} questions, {len(names)} documents")
     for i, name in enumerate(names, 1):

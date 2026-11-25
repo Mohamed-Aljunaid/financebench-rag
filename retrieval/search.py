@@ -10,6 +10,7 @@ from sentence_transformers import SentenceTransformer
 
 from config import settings
 from ingest.index import open_collection
+from retrieval.expand import expand
 
 # bge models expect this before a question, but not before a passage.
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
@@ -109,8 +110,9 @@ class Retriever:
 
     def search(self, question: str, k: int = 5) -> list[dict]:
         """Return every chunk of the k best pages, best page first."""
-        wanted = self._filter(question)
-        ranked = fuse([self._vector(question, wanted), self._keyword(question, wanted)])
+        wanted = self._filter(question)  # from the question as asked, not the added terms
+        query = expand(question)
+        ranked = fuse([self._vector(query, wanted), self._keyword(query, wanted)])
         # Whole pages, because a table and its heading are often in different chunks.
         pages = dict.fromkeys((self.chunks[n]["doc_name"], self.chunks[n]["page"]) for n in ranked)
         return [chunk for page in list(pages)[:k] for chunk in self.by_page[page]]

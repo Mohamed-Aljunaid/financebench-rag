@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phases 1 (setup) and 2 (data and ingestion) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1 (setup), 2 (data and ingestion) and 3 (retrieval) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -17,6 +17,15 @@ First vector-only check on the 81 questions (top 5 chunks, before hybrid search)
 | None | 21/81 (26%) | 68/81 (84%) |
 | Company | 21/81 (26%) | 71/81 (88%) |
 | Company and year, taken from the dataset (upper bound) | 28/81 (35%) | 79/81 (98%) |
+
+Retrieval on the same questions, counting pages, with company and year filters read from the question:
+
+| Method | Recall@5 | An evidence page in top 5 | An evidence page in top 10 |
+|---|---|---|---|
+| Hybrid (vector + BM25) | 35.2% | 30/81 (37%) | 41/81 (51%) |
+| Hybrid + accounting terms added to the question | 58.6% | 50/81 (62%) | 60/81 (74%) |
+
+The accounting terms were written after reading these 81 questions, so their scores are optimistic. As a check, the frozen list was tried on the other 69 FinanceBench questions, whose companies were not used: keyword search alone, with company and year taken from the dataset, went from 15/69 (22%) to 38/69 (55%) in the top 5.
 
 Full scores will be added after the evaluation phase.
 
@@ -30,6 +39,7 @@ uv run python -m ingest.download   # questions and PDFs, 166 MB
 uv run python -m ingest.extract    # text, page by page
 uv run python -m ingest.chunk
 uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
+uv run python -m eval.retrieval    # retrieval scores
 uv run pytest
 ```
 

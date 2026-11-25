@@ -6,8 +6,12 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from agent import lookups
 from agent.analysis import Analysis, build_prompt, parse_analysis
 from rag.pipeline import Answer, answer_from_chunks
+
+PAGES = 5  # for a single lookup, like the baseline
+PAGES_EACH = 3  # per lookup when there are several
 
 
 class State(TypedDict, total=False):
@@ -20,11 +24,15 @@ class State(TypedDict, total=False):
 
 
 def build_graph(
-    search: Callable[[str], list[dict]],
+    search: Callable[..., list[dict]],
     generate: Callable[[str], str],
-    companies: set[str],
+    fiscal_years: dict[str, set[int]],
 ) -> CompiledStateGraph:
-    """Build the agent from a search function, an LLM and the companies in the index."""
+    """Build the agent from a search function, an LLM and the index's fiscal years.
+
+    fiscal_years holds the years that each company has documents for.
+    """
+    companies = set(fiscal_years)
 
     def analyse(state: State) -> State:
         question = state["question"]
@@ -32,8 +40,9 @@ def build_graph(
         return {"analysis": parse_analysis(reply, question, companies)}
 
     def retrieve(state: State) -> State:
-        found = {c["chunk_id"]: c for q in state["analysis"].queries for c in search(q)}
-        return {"chunks": list(found.values())}
+        planned = lookups.plan(state["analysis"], fiscal_years)
+        pages = PAGES if len(planned) == 1 else PAGES_EACH
+        return {"chunks": lookups.run(planned, search, pages)}
 
     def answer(state: State) -> State:
         return {"answer": answer_from_chunks(state["question"], state["chunks"], generate)}

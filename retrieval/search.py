@@ -74,7 +74,9 @@ class Retriever:
             for i, text, metadata in zip(stored["ids"], stored["documents"], stored["metadatas"])
         ]
         self.position = {c["chunk_id"]: n for n, c in enumerate(self.chunks)}
-        self.companies = {c["company"] for c in self.chunks}
+        self.fiscal_years: dict[str, set[int]] = defaultdict(set)  # per company
+        for chunk in self.chunks:
+            self.fiscal_years[chunk["company"]].add(chunk["fiscal_year"])
         self.by_page = defaultdict(list)
         for chunk in sorted(self.chunks, key=lambda c: int(c["chunk_id"].split(":")[-1])):
             self.by_page[chunk["doc_name"], chunk["page"]].append(chunk)
@@ -82,11 +84,9 @@ class Retriever:
 
     def _filter(self, question: str) -> dict[str, set]:
         """Build the metadata filter, leaving out years no matching document has."""
-        companies, years = extract_filters(question, self.companies)
+        companies, years = extract_filters(question, set(self.fiscal_years))
         wanted = {"company": companies} if companies else {}
-        years &= {
-            c["fiscal_year"] for c in self.chunks if not companies or c["company"] in companies
-        }
+        years &= set().union(*(self.fiscal_years[c] for c in companies or self.fiscal_years))
         return wanted | ({"fiscal_year": years} if years else {})
 
     def _vector(self, question: str, wanted: dict[str, set]) -> list[int]:
@@ -108,9 +108,15 @@ class Retriever:
         ]
         return sorted(allowed, key=lambda n: -scores[n])[:CANDIDATES]
 
-    def search(self, question: str, k: int = 5) -> list[dict]:
-        """Return every chunk of the k best pages, best page first."""
-        wanted = self._filter(question)  # from the question as asked, not the added terms
+    def search(
+        self, question: str, k: int = 5, wanted: dict[str, set] | None = None
+    ) -> list[dict]:
+        """Return every chunk of the k best pages, best page first.
+
+        wanted gives the allowed values per metadata field; by default the question decides.
+        """
+        if wanted is None:
+            wanted = self._filter(question)  # from the question as asked, not the added terms
         query = expand(question)
         ranked = fuse([self._vector(query, wanted), self._keyword(query, wanted)])
         # Whole pages, because a table and its heading are often in different chunks.

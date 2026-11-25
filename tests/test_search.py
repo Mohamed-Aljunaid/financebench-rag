@@ -78,6 +78,16 @@ def test_search_without_filters_covers_everything_and_respects_k(retriever):
     assert set(pages(retriever.search("vaccines", k=1))) == {("PFE_2018", 2)}
 
 
+def test_search_with_an_explicit_filter_ignores_the_question(retriever):
+    wanted = {"company": {"Pfizer"}, "fiscal_year": {2018}}
+    found = retriever.search("3M capital expenditure in 2022", k=9, wanted=wanted)
+    assert {doc for doc, _ in pages(found)} == {"PFE_2018"}
+
+
+def test_fiscal_years_per_company(retriever):
+    assert retriever.fiscal_years == {"3M": {2018, 2022}, "Pfizer": {2018}}
+
+
 def test_search_with_no_usable_keywords_still_works(retriever):
     assert len(set(pages(retriever.search("what is it?", k=3)))) == 3
 

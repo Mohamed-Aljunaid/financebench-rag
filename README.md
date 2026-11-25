@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phases 1 (setup), 2 (data and ingestion) and 3 (retrieval) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1 (setup), 2 (data and ingestion), 3 (retrieval) and 4 (generation and citations) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -31,7 +31,7 @@ Full scores will be added after the evaluation phase.
 
 ## Run locally
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/). To ask questions, copy `.env.example` to `.env` and add a Gemini API key.
 
 ```
 uv sync
@@ -40,6 +40,7 @@ uv run python -m ingest.extract    # text, page by page
 uv run python -m ingest.chunk
 uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
 uv run python -m eval.retrieval    # retrieval scores
+uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
 uv run pytest
 ```
 

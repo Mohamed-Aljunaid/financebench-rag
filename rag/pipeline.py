@@ -42,13 +42,17 @@ class Answer:
     chunks: list[dict]  # everything that was retrieved
 
 
-def build_prompt(question: str, chunks: list[dict]) -> str:
+def format_excerpts(chunks: list[dict]) -> str:
     """Label each chunk with its ID, company, year and page."""
-    excerpts = "\n\n".join(f"[{c['chunk_id']}] ({readable(c)})\n{c['text']}" for c in chunks)
+    return "\n\n".join(f"[{c['chunk_id']}] ({readable(c)})\n{c['text']}" for c in chunks)
+
+
+def build_prompt(question: str, chunks: list[dict]) -> str:
+    """Ask the question about the chunks."""
     return PROMPT.format(
         example=chunks[0]["chunk_id"],
         not_found=NOT_FOUND,
-        excerpts=excerpts,
+        excerpts=format_excerpts(chunks),
         question=question,
     )
 

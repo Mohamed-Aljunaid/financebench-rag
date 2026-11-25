@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agent import lookups
+from agent import evidence, lookups
 from agent.analysis import Analysis, build_prompt, parse_analysis
 from agent.graph import build_graph
 from rag.pipeline import NOT_FOUND, answer_question
@@ -39,7 +39,7 @@ def test_graph_falls_back_to_the_baseline_when_the_analysis_is_unreadable():
     baseline = answer_question("Capex?", find_chunks, generate)
     agent = build_graph(find_chunks, generate, YEARS).invoke({"question": "Capex?"})
     assert agent["answer"] == baseline
-    assert prompts[0] == prompts[2]  # prompts[1] is the analysis
+    assert prompts[0] == prompts[3]  # 1 is the analysis, 2 the evidence check
 
 
 def test_graph_searches_for_every_sub_question_and_drops_repeated_chunks():
@@ -70,6 +70,113 @@ def test_graph_searches_five_pages_for_a_single_lookup():
 def test_graph_without_results_says_not_found():
     graph = build_graph(lambda *args: [], lambda prompt: "made up", YEARS)
     assert graph.invoke({"question": "q"})["answer"].text == NOT_FOUND
+
+
+def make_search(searched):
+    """Rank pages 1, 2, 3... for any query, and record the calls."""
+
+    def search(query, k, wanted):
+        searched.append((query, k, wanted))
+        return [make_chunk(page) for page in range(1, k + 1)]
+
+    return search
+
+
+def make_generate(*checks):
+    """Analyse as 3M in 2018, answer each evidence check in turn, then answer "done"."""
+    checks = list(checks)
+
+    def generate(prompt):
+        if prompt.startswith("You plan"):
+            return json.dumps({"companies": ["3M"], "years": [2018]})
+        return checks.pop(0) if prompt.startswith("You check") else "done"
+
+    return generate
+
+
+ENOUGH = json.dumps({"facts": [{"fact": "capex", "id": "3M_2018_10K:p1:1"}], "queries": []})
+
+
+def missing(query):
+    return json.dumps({"facts": [{"fact": "capex", "id": None}], "queries": [query]})
+
+
+def page_numbers(state):
+    return [c["page"] for c in state["chunks"]]
+
+
+def test_enough_evidence_means_no_retry():
+    searched = []
+    graph = build_graph(make_search(searched), make_generate(ENOUGH), YEARS)
+    state = graph.invoke({"question": "q"})
+    assert len(searched) == 1
+    assert state["retries"] == 0
+    assert state["answer"].text == "done"
+
+
+def test_retry_uses_the_new_query_and_adds_unseen_pages():
+    searched = []
+    generate = make_generate(missing("balance sheet"), ENOUGH)
+    state = build_graph(make_search(searched), generate, YEARS).invoke({"question": "q"})
+    year = {"company": {"3M"}, "fiscal_year": {2018}}
+    assert searched == [("q", 5, year), ("balance sheet", 10, year)]
+    assert page_numbers(state) == list(range(1, 11))
+    assert state["retries"] == 1
+
+
+def test_at_most_two_retries_and_the_last_one_looks_in_every_year():
+    searched = []
+    generate = make_generate(missing("a"), missing("b"))  # a third check would fail
+    state = build_graph(make_search(searched), generate, YEARS).invoke({"question": "q"})
+    assert [(query, wanted) for query, _, wanted in searched[1:]] == [
+        ("a", {"company": {"3M"}, "fiscal_year": {2018}}),
+        ("b", {"company": {"3M"}}),
+    ]
+    assert page_numbers(state) == list(range(1, 16))
+    assert state["retries"] == 2
+    assert state["answer"].text == "done"
+
+
+def test_run_skips_seen_pages_and_keeps_whole_pages():
+    def search(query, k, wanted):
+        return [make_chunk(1), make_chunk(2), make_chunk(2) | {"chunk_id": "x:p2:2"}, make_chunk(3)]
+
+    found = lookups.run([("q", None)], search, 1, {("3M_2018_10K", 1)})
+    assert [c["chunk_id"] for c in found] == ["3M_2018_10K:p2:1", "x:p2:2"]
+
+
+def facts(*ids, queries=("a",)):
+    return json.dumps({"facts": [{"fact": "f", "id": i} for i in ids], "queries": list(queries)})
+
+
+@pytest.mark.parametrize(
+    "reply, queries",
+    [
+        (facts("3M_2018_10K:p60:1", "[3M_2018_10K:p61:1]", queries=[]), []),
+        (facts("3M_2018_10K:p60:1"), ["a"]),  # it asks for more
+        (facts(None, queries=[{"query": "a"}, {"other": 1}]), ["a"]),
+        (facts("3M_2018_10K:p60:1", None), ["a"]),
+        (facts("3M_2018_10K:p99:1"), ["a"]),  # this chunk was not retrieved
+        (facts("null"), ["a"]),
+        (facts(5), ["a"]),
+        (f"```json\n{facts(None)}\n```", ["a"]),
+        (facts(None, queries=[" a ", "a", "", 3, "b", "c"]), ["a", "b"]),
+        (facts(None, queries=[]), ["q"]),
+        (facts(queries=[]), ["q"]),
+        ('{"facts": null, "queries": ["a"]}', []),
+        ('{"facts": [], "queries": "a"}', []),
+        ("not sure", []),
+    ],
+)
+def test_parse_missing_trusts_only_retrieved_chunks(reply, queries):
+    assert evidence.parse_missing(reply, "q", CHUNKS) == queries
+
+
+def test_evidence_prompt_holds_the_question_and_labelled_excerpts():
+    prompt = evidence.build_prompt("Why {x}?", "capex", CHUNKS)
+    assert "Question: Why {x}?\nNeeded: capex" in prompt
+    assert "[3M_2018_10K:p60:1] (3M 2018 10K, p. 60)" in prompt
+    assert "(none)" in evidence.build_prompt("q", "", [])
 
 
 def test_plan_searches_per_sub_question_company_and_year():

@@ -1,5 +1,6 @@
 """Turn an analysis into separate searches, one per sub-question, company and year."""
 
+from collections import defaultdict
 from collections.abc import Callable
 
 from agent.analysis import Analysis
@@ -25,8 +26,22 @@ def plan(analysis: Analysis, fiscal_years: dict[str, set[int]]) -> list[tuple[st
 
 
 def run(
-    lookups: list[tuple[str, Filter | None]], search: Callable[..., list[dict]], pages: int
+    lookups: list[tuple[str, Filter | None]],
+    search: Callable[..., list[dict]],
+    pages: int,
+    seen: set[tuple[str, int]],
 ) -> list[dict]:
-    """Run the searches and merge them, without repeated chunks."""
-    found = {c["chunk_id"]: c for query, wanted in lookups for c in search(query, pages, wanted)}
+    """Run the searches for that many pages each and merge them, without repeated chunks.
+
+    Pages (document, page number) already seen are skipped, so a retry looks further down.
+    """
+    found: dict[str, dict] = {}
+    for query, wanted in lookups:
+        new = defaultdict(list)
+        for chunk in search(query, pages + len(seen), wanted):
+            page = (chunk["doc_name"], chunk["page"])
+            if page not in seen:
+                new[page].append(chunk)
+        for page in list(new)[:pages]:
+            found |= {c["chunk_id"]: c for c in new[page]}
     return list(found.values())

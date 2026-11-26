@@ -35,4 +35,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
 - [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; not tagged yet, waiting for the user because Phase 5 is still open)
 - [x] Phase 7 – API and frontend (the user ran the full flow in a browser; agent mode in the browser not yet seen)
-- [ ] Phase 8 – Tracing and monitoring (8.1 done: per-request log in data/logs/requests.jsonl; 8.2 LangSmith tracing written and tested with tracing off; a LANGSMITH_API_KEY exists at Windows user level, so ask the user before switching tracing on; next: try one real trace, then 8.3 local fallback)
+- [ ] Phase 8 – Tracing and monitoring (8.1 done: per-request log in data/logs/requests.jsonl; 8.2 LangSmith tracing written and tested with tracing off; real trace postponed by the user: a LANGSMITH_API_KEY exists at Windows user level, so ask which key to use before switching tracing on; next: 8.3 local fallback when the user asks)

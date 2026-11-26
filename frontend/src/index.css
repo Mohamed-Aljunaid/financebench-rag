@@ -87,3 +87,14 @@ button.link {
   max-height: 24rem;
   overflow: auto;
 }
+
+fieldset {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #8884;
+  border-radius: 4px;
+}
+
+label.mode {
+  font-weight: normal;
+}

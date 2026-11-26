@@ -31,7 +31,9 @@ export default function Answer({ result }: { result: AskResult }) {
 
   return (
     <article>
-      <h2>Answer</h2>
+      <h2>
+        Answer <span className="note">({result.mode})</span>
+      </h2>
       <p className="answer">
         {splitCitations(result.answer, cited).map((segment, i) =>
           'text' in segment ? (

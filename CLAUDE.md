@@ -34,4 +34,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 4 – Generation and citations
 - [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
 - [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; not tagged yet, waiting for the user because Phase 5 is still open)
-- [ ] Phase 7 – API and frontend (started early at the user's request while 6.7 runs; 7.1–7.2 done: API tested with fakes and run for real without Gemini requests; frontend created; 7.3–7.4 done (ask screen, clickable citations, retrieved pages panel); next: step 7.5, mode toggle)
+- [ ] Phase 7 – API and frontend (started early at the user's request while 6.7 runs; 7.1–7.2 done: API tested with fakes and run for real without Gemini requests; frontend created; 7.1–7.5 all built; waiting for the user to confirm the full flow in a browser before tagging phase-7-done)

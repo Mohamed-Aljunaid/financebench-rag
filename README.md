@@ -2,11 +2,11 @@
 
 Ask questions about US company annual reports (10-K filings) and get answers with verified citations to the company, year and page. Evaluated on the FinanceBench benchmark.
 
-> Work in progress. See `PLAN.md` for the build plan.
+> Portfolio project, built step by step from `PLAN.md`.
 
 ## Status
 
-Phases 1–4, 6 (the LangGraph agent) and 7 (API and web app) are done. Phase 5 is done except the Ragas scores. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1–4, 6 (the LangGraph agent), 7 (API and web app) and 8 (monitoring and tracing) are built. Still open: the Ragas scores (phase 5) and a first real LangSmith trace (phase 8). The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -62,31 +62,43 @@ How far to trust this:
 - The agent was developed on about 20 of these questions, and the page limits were chosen on all 81, so expect a smaller gain on new questions.
 - The agent reads more pages, and uses about 3–4 Gemini requests per question against 1.
 
-## Run locally
+## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/). To ask questions, copy `.env.example` to `.env` and add a Gemini API key.
+Needs [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org/); runs on CPU. Everything used is free: Gemini on its free tier, and open-source models and tools on your computer.
+
+Once:
 
 ```
 uv sync
-uv run python -m ingest.download   # questions and PDFs, 166 MB
-uv run python -m ingest.extract    # text, page by page
-uv run python -m ingest.chunk
-uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
-uv run python -m eval.retrieval    # retrieval scores
+npm --prefix frontend install
+copy .env.example .env             # then add GEMINI_API_KEY; GEMINI_MODEL is set
+uv run python -m ingest            # download, extract, chunk, index: 1 to 2 hours on a 2-core CPU
+```
+
+The ingest step downloads the questions and 84 PDFs (166 MB) and is safe to stop and re-run.
+
+Then one command per service, each in its own terminal:
+
+| Service | Command | Address |
+|---|---|---|
+| API | `uv run uvicorn api.main:app` | http://127.0.0.1:8000 (docs at `/docs`) |
+| Web app | `npm --prefix frontend run dev` | http://localhost:5173 |
+| Tracing, optional | `powershell -ExecutionPolicy Bypass -File scripts\phoenix.ps1` | http://localhost:6006 |
+
+The web app asks in baseline or agent mode, shows the answer with clickable citations, and lists every page the model was given. From the command line: `uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"`
+
+## Evaluate and test
+
+```
+uv run python -m eval.retrieval    # retrieval scores, no Gemini requests
 uv run python -m eval.run          # baseline answers and grades, about 160 Gemini requests
 uv run python -m eval.run agent    # the agent, about 290 requests (baseline8: 8 pages)
-uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
+uv run python -m eval.ragas_scores # Ragas metrics for the baseline, about 270 requests
 uv run pytest
+npm --prefix frontend test
 ```
 
-The web app asks in baseline or agent mode, shows the answer with clickable citations, and lists every page the model was given. Run the API in one terminal and the frontend in another (needs Node.js; set `GEMINI_MODEL` in `.env`):
-
-```
-uv run uvicorn api.main:app        # http://127.0.0.1:8000, docs at /docs
-cd frontend
-npm install
-npm run dev                        # http://localhost:5173
-```
+Gemini's free tier allows 500 requests a day for this model; answers are cached, so a stopped run continues where it left off.
 
 ## Monitoring and tracing
 
@@ -95,14 +107,7 @@ Every question asked through the API adds a line to `data/logs/requests.jsonl`: 
 Tracing is optional and off by default:
 
 - `LANGSMITH_TRACING=true` in `.env` sends traces to LangSmith (free account and key needed). If LangSmith is not reachable, traces go to Phoenix instead, when it is running.
-- `PHOENIX_TRACING=true` sends them only to Phoenix, which runs on this computer, so nothing leaves it. Start Phoenix in its own terminal (PowerShell), with its data on E: and its usage statistics off, then open http://localhost:6006:
-
-```
-$env:PHOENIX_WORKING_DIR = "E:\cache\phoenix"
-$env:PHOENIX_TELEMETRY_ENABLED = "false"
-$env:PYTHONUTF8 = "1"
-uvx --from arize-phoenix phoenix serve
-```
+- `PHOENIX_TRACING=true` sends them only to Phoenix, which runs on this computer, so nothing leaves it. Start it with `scripts\phoenix.ps1` (see above); its data goes to `E:\cache\phoenix`.
 
 Both modes are traced step by step (search, each LLM call, and each agent step), and `eval.run` stores each graded question as a trace.
 

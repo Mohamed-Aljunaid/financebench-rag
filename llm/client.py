@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+from collections import Counter
 from pathlib import Path
 
 from config import settings
@@ -10,9 +11,10 @@ from llm.base import LLMError, LLMProvider, RetryableError
 
 
 class LLM:
-    """Wrap a provider. Cached answers cost no request and no waiting."""
+    """Wrap a provider. Cached answers cost no request and no waiting.
 
-    # shortcut: the rate limit is per process and not thread-safe, add a lock for the API (phase 7)
+    Not thread-safe: the API answers one question at a time.
+    """
 
     def __init__(
         self,
@@ -26,12 +28,15 @@ class LLM:
         self.interval = 60 / requests_per_minute
         self.attempts = attempts
         self.next_request = 0.0
+        # Running totals: requests, cache_hits, input_tokens, output_tokens, failures.
+        self.stats: Counter[str] = Counter()
 
     def generate(self, prompt: str) -> str:
         """Return the cached answer, or ask the provider and cache what it says."""
         key = hashlib.sha256(f"{self.provider.name}\n{prompt}".encode()).hexdigest()
         path = self.cache_dir / f"{key}.json"
         if path.exists():
+            self.stats["cache_hits"] += 1
             return json.loads(path.read_text(encoding="utf-8"))["answer"]
         answer = self._request(prompt)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -46,12 +51,23 @@ class LLM:
         for attempt in range(1, self.attempts + 1):
             time.sleep(max(0.0, self.next_request - time.monotonic()))
             self.next_request = time.monotonic() + self.interval
+            self.stats["requests"] += 1
+            self.provider.last_usage = None
             try:
-                return self.provider.generate(prompt)
+                answer = self.provider.generate(prompt)
             except RetryableError:
+                self.stats["failures"] += 1
                 if attempt == self.attempts:
                     raise
                 time.sleep(5 * 2 ** (attempt - 1))
+                continue
+            except LLMError:
+                self.stats["failures"] += 1
+                raise
+            if self.provider.last_usage:
+                self.stats["input_tokens"] += self.provider.last_usage[0]
+                self.stats["output_tokens"] += self.provider.last_usage[1]
+            return answer
         raise AssertionError("unreachable")
 
 

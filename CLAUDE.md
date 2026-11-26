@@ -35,4 +35,4 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
 - [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; not tagged yet, waiting for the user because Phase 5 is still open)
 - [x] Phase 7 – API and frontend (the user ran the full flow in a browser; agent mode in the browser not yet seen)
-- [ ] Phase 8 – Tracing and monitoring (next, after Ragas)
+- [ ] Phase 8 – Tracing and monitoring (8.1 done: per-request log in data/logs/requests.jsonl; next: 8.2 LangSmith tracing, needs a free key from the user; then 8.3 local fallback)

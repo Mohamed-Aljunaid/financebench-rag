@@ -72,13 +72,39 @@ def test_gives_up_and_caches_nothing(tmp_path, clock):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_stats_count_requests_cache_hits_tokens_and_failures(tmp_path, clock):
+    provider = FakeProvider(RetryableError(), "a", LLMError("bad"))
+    real = provider.generate
+
+    def generate(prompt):
+        answer = real(prompt)
+        provider.last_usage = (100, 7)
+        return answer
+
+    provider.generate = generate
+    llm = LLM(provider, tmp_path, 600)
+    llm.generate("q")
+    llm.generate("q")
+    with pytest.raises(LLMError):
+        llm.generate("other")
+    assert llm.stats == {
+        "requests": 3,
+        "failures": 2,
+        "cache_hits": 1,
+        "input_tokens": 100,
+        "output_tokens": 7,
+    }
+
+
 def make_gemini(monkeypatch, result):
     provider = GeminiProvider("dummy-key", "some-model")
 
     def generate_content(**kwargs):
         if isinstance(result, Exception):
             raise result
-        return type("Response", (), {"text": result})()
+        usage = type("Usage", (), {"prompt_token_count": 90, "candidates_token_count": 5,
+                                    "thoughts_token_count": None})()
+        return type("Response", (), {"text": result, "usage_metadata": usage})()
 
     monkeypatch.setattr(provider.client.models, "generate_content", generate_content)
     return provider
@@ -88,8 +114,10 @@ def api_error(code):
     return errors.APIError(code, {"error": {"code": code, "message": "m", "status": "S"}})
 
 
-def test_gemini_returns_text(monkeypatch):
-    assert make_gemini(monkeypatch, "hello").generate("q") == "hello"
+def test_gemini_returns_text_and_token_use(monkeypatch):
+    provider = make_gemini(monkeypatch, "hello")
+    assert provider.generate("q") == "hello"
+    assert provider.last_usage == (90, 5)
 
 
 @pytest.mark.parametrize("error", [api_error(429), api_error(503), httpx2.ConnectError("down")])

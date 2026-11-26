@@ -15,5 +15,7 @@ class LLMProvider(Protocol):
     """A model that turns a prompt into text. Failures must be raised as LLMError."""
 
     name: str  # provider and model, part of the cache key
+    # Tokens (input, output) of the last request; providers that cannot tell leave it None.
+    last_usage: tuple[int, int] | None
 
     def generate(self, prompt: str) -> str: ...

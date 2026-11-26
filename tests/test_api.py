@@ -1,3 +1,6 @@
+import json
+from collections import Counter
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -29,9 +32,14 @@ class FakeRetriever:
 class FakeLLM:
     reply = "Capex was 5 [A:p2:1] [FAKE:p1:1]."
 
+    def __init__(self):
+        self.stats = Counter(cache_hits=4)  # from before the request
+
     def generate(self, prompt):
+        self.stats["requests"] += 1
         if isinstance(self.reply, Exception):
             raise self.reply
+        self.stats["input_tokens"] += 1000
         return self.reply
 
 
@@ -41,9 +49,18 @@ def llm():
 
 
 @pytest.fixture
-def client(llm):
-    with TestClient(create_app(lambda: (FakeRetriever(), llm))) as client:
+def log_path(tmp_path):
+    return tmp_path / "logs" / "requests.jsonl"
+
+
+@pytest.fixture
+def client(llm, log_path):
+    with TestClient(create_app(lambda: (FakeRetriever(), llm), log_path)) as client:
         yield client
+
+
+def read_log(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def test_health(client):
@@ -83,11 +100,25 @@ def test_bad_requests_are_refused(client, body):
     assert client.post("/ask", json=body).status_code == 422
 
 
-def test_model_failure_is_a_503(client, llm):
+def test_model_failure_is_a_503(client, llm, log_path):
     llm.reply = LLMError("quota")
     response = client.post("/ask", json={"question": "q"})
     assert response.status_code == 503
     assert "quota" in response.json()["detail"]
+    [entry] = read_log(log_path)
+    assert (entry["status"], entry["error"], entry["requests"]) == (503, "quota", 1)
+
+
+def test_each_question_is_logged_with_its_own_counts(client, log_path):
+    client.post("/ask", json={"question": "Capex?"})
+    client.post("/ask", json={"question": "Again?", "mode": "agent"})
+    first, second = read_log(log_path)
+    assert first["question"] == "Capex?" and first["mode"] == "baseline"
+    assert (first["status"], first["citations"]) == (200, 1)
+    assert (first["requests"], first["input_tokens"], first["cache_hits"]) == (1, 1000, 0)
+    assert first["seconds"] >= 0
+    assert second["mode"] == "agent" and second["requests"] >= 1
+    assert first["output_tokens"] == 0 and first["failures"] == 0  # always present
 
 
 def test_cors_allows_only_the_local_frontend(client):

@@ -17,6 +17,7 @@ class GeminiProvider:
         if not api_key or not model:
             raise LLMError("Set GEMINI_API_KEY and GEMINI_MODEL in .env")
         self.name = f"gemini:{model}"
+        self.last_usage: tuple[int, int] | None = None
         self.model = model
         self.client = genai.Client(
             # Passed explicitly, so the SDK never falls back to GOOGLE_API_KEY.
@@ -38,6 +39,11 @@ class GeminiProvider:
             raise kind(f"Gemini: {error}") from error
         except (httpx.TransportError, httpx2.TransportError) as error:
             raise RetryableError(f"Gemini: {error}") from error
+        usage = response.usage_metadata
+        if usage:
+            # Thinking tokens are billed as output, so count them with it.
+            output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+            self.last_usage = (usage.prompt_token_count or 0, output)
         if not response.text:
             raise LLMError("Gemini returned no text")
         return response.text

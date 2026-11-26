@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     llm_max_requests_per_minute: int = Field(default=10, gt=0)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
+    langsmith_tracing: bool = False
+    langsmith_api_key: SecretStr = SecretStr("")
+    langsmith_project: str = "financebench-rag"
 
 
 settings = Settings()

@@ -5,6 +5,7 @@ from collections import defaultdict
 from collections.abc import Callable
 
 import chromadb
+from langsmith import traceable
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
@@ -108,6 +109,7 @@ class Retriever:
         ]
         return sorted(allowed, key=lambda n: -scores[n])[:CANDIDATES]
 
+    @traceable(run_type="retriever", name="search")
     def search(
         self, question: str, k: int = 5, wanted: dict[str, set] | None = None
     ) -> list[dict]:

@@ -6,6 +6,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from langsmith import traceable
+
 from config import settings
 from llm.base import LLMError, LLMProvider, RetryableError
 
@@ -31,6 +33,7 @@ class LLM:
         # Running totals: requests, cache_hits, input_tokens, output_tokens, failures.
         self.stats: Counter[str] = Counter()
 
+    @traceable(run_type="llm", name="llm")
     def generate(self, prompt: str) -> str:
         """Return the cached answer, or ask the provider and cache what it says."""
         key = hashlib.sha256(f"{self.provider.name}\n{prompt}".encode()).hexdigest()

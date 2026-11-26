@@ -7,9 +7,12 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from langsmith import traceable
+
 from llm.client import load_llm
 from rag.citations import readable, verify_citations
 from retrieval.search import load_retriever
+from tracing import enable_tracing
 
 NOT_FOUND = "not found in the documents"
 
@@ -58,6 +61,7 @@ def build_prompt(question: str, chunks: list[dict], notes: str = "") -> str:
     )
 
 
+@traceable(run_type="chain", name="baseline")
 def answer_question(
     question: str,
     search: Callable[[str], list[dict]],
@@ -82,6 +86,7 @@ def main() -> None:
     """Answer the question given on the command line."""
     if len(sys.argv) != 2:
         sys.exit('usage: uv run python -m rag.pipeline "question"')
+    enable_tracing()
     llm = load_llm()  # first, so a missing key fails before the slow model load
     answer = answer_question(sys.argv[1], load_retriever().search, llm.generate)
     print(answer.text)

@@ -95,4 +95,4 @@ def build_graph(
     graph.add_conditional_edges("search_again", after_search, ["check", "compute"])
     graph.add_edge("compute", "write_answer")
     graph.add_edge("write_answer", END)
-    return graph.compile()
+    return graph.compile(name="agent")

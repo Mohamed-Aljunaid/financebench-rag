@@ -13,6 +13,8 @@ from collections.abc import Callable
 from datetime import date
 
 from agent.graph import build_graph
+from langsmith import traceable
+
 from config import ROOT, settings
 from eval.retrieval import evidence_pages, recall
 from ingest.subset import load_subset
@@ -20,6 +22,7 @@ from llm.base import LLMError
 from llm.client import LLM, load_llm
 from rag.pipeline import NOT_FOUND, Answer, answer_question
 from retrieval.search import Retriever, load_retriever
+from tracing import enable_tracing
 
 MODES = ("baseline", "baseline8", "agent")
 
@@ -72,6 +75,23 @@ def parse_verdict(reply: str) -> str:
     """Return correct, incorrect, or unclear when the judge did not follow the format."""
     match = re.match(r"\W*(CORRECT|INCORRECT)\b", reply, re.IGNORECASE)
     return match[1].lower() if match else "unclear"
+
+
+def evaluate_one(
+    question: dict, answer_it: Callable[[str], Answer], generate: Callable[[str], str]
+) -> tuple[Answer, str, str]:
+    """Answer one question and grade it. Return the answer, the verdict and the reason."""
+    answer = answer_it(question["question"])
+    if is_not_found(answer):
+        return answer, "not found", ""
+    reason = generate(judge_prompt(question, answer))
+    return answer, parse_verdict(reason), reason
+
+
+def trace_summary(result: tuple[Answer, str, str]) -> dict:
+    """What LangSmith keeps of a graded question: the answer and its grade, not the chunks."""
+    answer, verdict, reason = result
+    return {"answer": answer.text, "verdict": verdict, "reason": reason}
 
 
 def make_row(question: dict, answer: Answer, verdict: str, reason: str) -> dict:
@@ -154,18 +174,15 @@ def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else "baseline"
     if mode not in MODES:
         sys.exit(f"unknown mode {mode!r}, use one of {MODES}")
+    enable_tracing(f"{settings.langsmith_project}-eval-{mode}")
     llm = load_llm()
     answer_it = make_answerer(mode, load_retriever(), llm)
+    grade = traceable(name=f"eval {mode}", process_outputs=trace_summary)(evaluate_one)
     questions = load_subset()
     rows = []
     for number, question in enumerate(questions, 1):
         try:
-            answer = answer_it(question["question"])
-            if is_not_found(answer):
-                verdict, reason = "not found", ""
-            else:
-                reason = llm.generate(judge_prompt(question, answer))
-                verdict = parse_verdict(reason)
+            answer, verdict, reason = grade(question, answer_it, llm.generate)
         except LLMError as error:
             sys.exit(f"Stopped at question {number}: {error}\nRun again later to continue.")
         rows.append(make_row(question, answer, verdict, reason))

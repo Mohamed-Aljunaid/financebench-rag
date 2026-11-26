@@ -88,6 +88,24 @@ npm install
 npm run dev                        # http://localhost:5173
 ```
 
+## Monitoring and tracing
+
+Every question asked through the API adds a line to `data/logs/requests.jsonl`: time, mode, question, status or error, seconds taken, Gemini requests, cache hits and tokens.
+
+Tracing is optional and off by default:
+
+- `LANGSMITH_TRACING=true` in `.env` sends traces to LangSmith (free account and key needed). If LangSmith is not reachable, traces go to Phoenix instead, when it is running.
+- `PHOENIX_TRACING=true` sends them only to Phoenix, which runs on this computer, so nothing leaves it. Start Phoenix in its own terminal (PowerShell), with its data on E: and its usage statistics off, then open http://localhost:6006:
+
+```
+$env:PHOENIX_WORKING_DIR = "E:\cache\phoenix"
+$env:PHOENIX_TELEMETRY_ENABLED = "false"
+$env:PYTHONUTF8 = "1"
+uvx --from arize-phoenix phoenix serve
+```
+
+Both modes are traced step by step (search, each LLM call, and each agent step), and `eval.run` stores each graded question as a trace.
+
 ## Data credit
 
 Evaluated on [FinanceBench](https://huggingface.co/datasets/PatronusAI/financebench) by Patronus AI (Islam et al., 2023, [arXiv:2311.11944](https://arxiv.org/abs/2311.11944)), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). This project uses a subset of the questions.

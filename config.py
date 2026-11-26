@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: SecretStr = SecretStr("")
     langsmith_project: str = "financebench-rag"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
+    phoenix_tracing: bool = False
+    phoenix_url: str = "http://localhost:6006"
 
 
 settings = Settings()

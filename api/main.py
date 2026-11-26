@@ -41,8 +41,7 @@ def load_services() -> tuple:
     """Load the LLM first, so a missing key fails before the slow model load."""
     from tracing import enable_tracing
 
-    if enable_tracing():
-        log.info("LangSmith tracing is on")
+    log.info("Tracing: %s", enable_tracing())
     from llm.client import load_llm
     from retrieval.search import load_retriever
 

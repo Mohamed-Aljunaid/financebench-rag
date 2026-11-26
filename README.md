@@ -79,7 +79,14 @@ uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
 uv run pytest
 ```
 
-More instructions will be added as the project is built.
+To use the app, run the API in one terminal and the frontend in another (needs Node.js):
+
+```
+uv run uvicorn api.main:app        # http://127.0.0.1:8000, docs at /docs
+cd frontend
+npm install
+npm run dev                        # http://localhost:5173
+```
 
 ## Data credit
 

@@ -49,3 +49,41 @@ button:disabled {
 .answer {
   white-space: pre-wrap; /* keep the line breaks of lists in the answer */
 }
+
+.note {
+  opacity: 0.75;
+  font-size: 0.9em;
+}
+
+/* Citations look like links but are buttons, so they work with the keyboard. */
+button.link {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+}
+
+.page {
+  border: 1px solid #8884;
+  border-radius: 4px;
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.page.shown {
+  outline: 2px solid LinkText;
+}
+
+.page summary {
+  cursor: pointer;
+}
+
+.page pre {
+  white-space: pre-wrap;
+  font-size: 0.85em;
+  max-height: 24rem;
+  overflow: auto;
+}

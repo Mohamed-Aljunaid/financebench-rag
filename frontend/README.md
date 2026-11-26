@@ -8,6 +8,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build
 npm run lint
+npm test         # Vitest
 ```
 
 Start the backend first, from the project root: `uv run uvicorn api.main:app`.

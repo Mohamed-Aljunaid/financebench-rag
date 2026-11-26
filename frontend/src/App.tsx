@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Answer from './Answer'
 import { API_URL, ask, isApiUp, type AskResult } from './api'
 
 const MAX_LENGTH = 1000 // the API refuses longer questions
@@ -66,12 +67,7 @@ export default function App() {
             {error}
           </p>
         )}
-        {result && (
-          <article>
-            <h2>Answer</h2>
-            <p className="answer">{result.answer}</p>
-          </article>
-        )}
+        {result && <Answer result={result} />}
       </section>
     </main>
   )

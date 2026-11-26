@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phases 1 (setup), 2 (data and ingestion), 3 (retrieval) and 4 (generation and citations) are done. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1–4 and 6 (the LangGraph agent) are done. Phase 5 is done except the Ragas scores, and Phase 7 (API and frontend) has started. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -39,6 +39,29 @@ Baseline answers on the 81 questions (`gemini-3.5-flash-lite`, full table in `ev
 
 The same model wrote and graded the answers. On review, 3 of the 45 "correct" grades look too lenient. Some correct answers cite other pages that also hold the answer. Ragas scores are still to come.
 
+### Agent against the baseline
+
+The LangGraph agent analyses the question, searches per sub-question, company and year, checks the evidence and searches again (at most twice), does any arithmetic in Python with figures checked against the pages, then answers with verified citations. Same 81 questions, model and grader; full tables in `eval/reports/`:
+
+| | Baseline, 5 pages | Baseline, 8 pages | Agent |
+|---|---|---|---|
+| Correct | 45 (56%) | 49 (60%) | **56 (69%)** |
+| Incorrect | 12 (15%) | 13 (16%) | 13 (16%) |
+| Not found | 24 (30%) | 19 (23%) | 12 (15%) |
+| Pages read per question | 5.0 | 8.0 | 9.7 |
+| An evidence page read | 50 (62%) | 59 (73%) | 60 (74%) |
+| Cited pages that are evidence pages | 47% | 44% | 52% |
+| Correct, 55 questions that may need a calculation | 26 | 29 | **39** |
+| Correct, the other 26 questions | 19 | 20 | 17 |
+
+How far to trust this:
+
+- The gain comes from calculation questions; on the others the agent is slightly worse, mostly by saying "not found" where the baseline answered.
+- Against the 8-page baseline, 12 questions became correct and 5 stopped being correct. With so few questions that difference is suggestive, not proven (sign test, p ≈ 0.14).
+- On review of the 19 questions that changed, 2 of the agent's new "correct" grades look too lenient and 1 "incorrect" too strict, so the agent's real count is about 55.
+- The agent was developed on about 20 of these questions, and the page limits were chosen on all 81, so expect a smaller gain on new questions.
+- The agent reads more pages, and uses about 3–4 Gemini requests per question against 1.
+
 ## Run locally
 
 Requires [uv](https://docs.astral.sh/uv/). To ask questions, copy `.env.example` to `.env` and add a Gemini API key.
@@ -50,7 +73,8 @@ uv run python -m ingest.extract    # text, page by page
 uv run python -m ingest.chunk
 uv run python -m ingest.index      # 1 to 2 hours on a 2-core CPU; safe to stop and re-run
 uv run python -m eval.retrieval    # retrieval scores
-uv run python -m eval.run          # answers and grades, about 160 Gemini requests
+uv run python -m eval.run          # baseline answers and grades, about 160 Gemini requests
+uv run python -m eval.run agent    # the agent, about 290 requests (baseline8: 8 pages)
 uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
 uv run pytest
 ```

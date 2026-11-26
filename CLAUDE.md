@@ -33,5 +33,5 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 3 – Retrieval
 - [x] Phase 4 – Generation and citations
 - [ ] Phase 5 – Evaluation (core scores done; Ragas left for later by the user: `uv run python -m eval.ragas_scores` stopped at 3 of 81 on Gemini 503 errors; then add Ragas scores to the README and tag)
-- [ ] Phase 6 – LangGraph agent (6.1–6.6 done; 6.4 showed no recall gain on a 12-question sample; single lookups use 8 pages, so 6.7 must also run the baseline at 8; 6.7 started: Gemini daily limit of 500 requests reached at agent question 26 of 81, resume with `uv run python -m eval.run agent`, then `uv run python -m eval.run baseline8`)
+- [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; not tagged yet, waiting for the user because Phase 5 is still open)
 - [ ] Phase 7 – API and frontend (started early at the user's request while 6.7 runs; 7.1 API done and tested with fakes, not yet run as a real server; next: step 7.2, frontend setup)

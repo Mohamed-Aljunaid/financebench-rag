@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phases 1–4 and 6 (the LangGraph agent) are done. Phase 5 is done except the Ragas scores, and Phase 7 (API and frontend) has started. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1–4, 6 (the LangGraph agent) and 7 (API and web app) are done. Phase 5 is done except the Ragas scores. The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -79,7 +79,7 @@ uv run python -m rag.pipeline "What was 3M's FY2018 capital expenditure?"
 uv run pytest
 ```
 
-To use the app, run the API in one terminal and the frontend in another (needs Node.js):
+The web app asks in baseline or agent mode, shows the answer with clickable citations, and lists every page the model was given. Run the API in one terminal and the frontend in another (needs Node.js; set `GEMINI_MODEL` in `.env`):
 
 ```
 uv run uvicorn api.main:app        # http://127.0.0.1:8000, docs at /docs

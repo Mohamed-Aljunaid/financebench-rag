@@ -5,6 +5,7 @@ description = "Question answering over 10-K filings with verified citations, eva
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1.5.9",
+    "fastapi>=0.165.0",
     "google-genai>=3.6.1",
     "langgraph>=1.2.24",
     "pydantic-settings>=2.16.3",
@@ -13,6 +14,7 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "sentence-transformers>=6.3.0",
     "tokenizers>=0.23.3",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]

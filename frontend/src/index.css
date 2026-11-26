@@ -9,3 +9,43 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+textarea {
+  font: inherit;
+  padding: 0.5rem;
+  resize: vertical;
+}
+
+button {
+  justify-self: start;
+  font: inherit;
+  padding: 0.4rem 1.2rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.error {
+  color: #b00020;
+}
+
+@media (prefers-color-scheme: dark) {
+  .error {
+    color: #ff8a80;
+  }
+}
+
+.answer {
+  white-space: pre-wrap; /* keep the line breaks of lists in the answer */
+}

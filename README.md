@@ -6,7 +6,7 @@ Ask questions about US company annual reports (10-K filings) and get answers wit
 
 ## Status
 
-Phases 1–4, 6 (the LangGraph agent), 7 (API and web app) and 8 (monitoring and tracing) are built. Still open: the Ragas scores (phase 5) and a first real LangSmith trace (phase 8). The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
+Phases 1–4, 6 (the LangGraph agent), 7 (API and web app) and 8 (monitoring and tracing) are built. Still open: a first real LangSmith trace (phase 8). The subset is 10 companies: 81 FinanceBench questions over 33 documents (10-K, 10-Q, 8-K and earnings releases), 4,499 pages, 8,616 chunks, embedded locally with `bge-small-en-v1.5` in a Chroma index.
 
 ## Results
 
@@ -37,7 +37,16 @@ Baseline answers on the 81 questions (`gemini-3.5-flash-lite`, full table in `ev
 | Answers citing an evidence page | 35/57 (61%) |
 | Cited pages that are evidence pages | 35/74 (47%) |
 
-The same model wrote and graded the answers. On review, 3 of the 45 "correct" grades look too lenient. Some correct answers cite other pages that also hold the answer. Ragas scores are still to come.
+The same model wrote and graded the answers. On review, 3 of the 45 "correct" grades look too lenient. Some correct answers cite other pages that also hold the answer.
+
+Ragas metrics for the same baseline answers (`eval/reports/ragas.md`, scored by the same model, 0 to 1):
+
+| Metric | Score |
+|---|---|
+| Faithfulness: share of an answer's statements supported by the retrieved pages (57 answered questions) | 0.97 |
+| Context relevance: do the retrieved pages hold what the question needs (all 81) | 0.75 |
+
+Faithfulness is as high for wrong answers (0.96) as for correct ones (0.97): the model rarely makes things up, and its mistakes come from missing evidence or wrong reasoning over the pages it has. For 13 of the 81 questions the retrieved pages were judged not relevant at all.
 
 ### Agent against the baseline
 

@@ -33,7 +33,7 @@ The full plan is in `PLAN.md`. Read it before doing anything.
 - [x] Phase 3 – Retrieval
 - [x] Phase 4 – Generation and citations
 - [x] Phase 5 – Evaluation (Ragas done 18 Dec: faithfulness 0.97, context relevance 0.75)
-- [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; tagged phase-6-done on its last commit, a725873)
+- [x] Phase 6 – LangGraph agent (agent 56/81 correct, baseline 45 at 5 pages and 49 at 8; tagged phase-6-done on its last commit, 4841573)
 - [x] Phase 7 – API and frontend (the user ran the full flow in a browser; agent mode in the browser not yet seen)
 - [ ] Phase 8 – Tracing and monitoring (built; 8.1 done: per-request log in data/logs/requests.jsonl; 8.2 LangSmith tracing written and tested with tracing off; real trace postponed by the user: a LANGSMITH_API_KEY exists at Windows user level, so ask which key to use before switching tracing on; 8.3 done: Phoenix fallback tested for real with both modes; Phase 8 not tagged until a real LangSmith trace is checked)
 - [ ] Phase 9 – Packaging (optional; 9.1 done: one command per service, quick start checked on a fresh clone; next: ask the user about screenshots, demo video, containers or hosting)
